@@ -23,35 +23,29 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Extract Android project
+      - name: Extract WAR COMMAND
         run: |
-          sudo apt-get update
-          sudo apt-get install -y unzip
           unzip -q WAR-COMMAND-Android-Project.zip -d project
-          find project -maxdepth 5 -type f | head -100
 
-      - 
-      - name: Inspect Android project
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK
         run: |
-          echo "=== ZIP PROJECT FILES ==="
-          find project -type f | sort | head -200
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-          echo "=== GRADLE FILES ==="
-          find project -type f \( \
-            -name "settings.gradle" -o \
-            -name "settings.gradle.kts" -o \
-            -name "build.gradle" -o \
-            -name "build.gradle.kts" \
-            \)
+      - name: Build WAR COMMAND
+        working-directory: project
+        run: gradle --no-daemon :app:assembleDebug
 
-      - name: Build Android APK
-        run: |
-          cd "$PROJECT_DIR"
-          chmod +x gradlew
-          ./gradlew assembleDebug
-
-      - name: Upload APK
+      - name: Upload WAR COMMAND APK
         uses: actions/upload-artifact@v4
         with:
           name: WAR-COMMAND-APK
-          path: project/**/build/outputs/apk/debug/*.apk
+          path: project/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
