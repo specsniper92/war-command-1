@@ -23,8 +23,10 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Extract WAR COMMAND
+      - name: Extract project
         run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip
           unzip -q WAR-COMMAND-Android-Project.zip -d project
 
       - name: Setup Gradle
@@ -32,18 +34,29 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Android SDK
         run: |
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          mkdir -p "$HOME/android-sdk"
+          echo "ANDROID_HOME=$HOME/android-sdk" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=$HOME/android-sdk" >> $GITHUB_ENV
+          echo "$HOME/android-sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
+          echo "$HOME/android-sdk/platform-tools" >> $GITHUB_PATH
+
+          sudo apt-get install -y wget unzip
+
+          mkdir -p "$HOME/android-sdk/cmdline-tools"
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O tools.zip
+          unzip -q tools.zip -d "$HOME/android-sdk/cmdline-tools"
+          mv "$HOME/android-sdk/cmdline-tools/cmdline-tools" "$HOME/android-sdk/cmdline-tools/latest"
+
+          yes | "$HOME/android-sdk/cmdline-tools/latest/bin/sdkmanager" --licenses
+          "$HOME/android-sdk/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Build WAR COMMAND
         working-directory: project
         run: gradle --no-daemon :app:assembleDebug
 
-      - name: Upload WAR COMMAND APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: WAR-COMMAND-APK
